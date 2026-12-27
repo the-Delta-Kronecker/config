@@ -1,0 +1,211 @@
+{
+  "dns": {
+    "queryStrategy": "UseIP",
+    "servers": [
+      {
+        "address": "https://1.1.1.1/dns-query",
+        "tag": "remote-dns"
+      },
+      {
+        "address": "localhost",
+        "domains": [
+          "full:deltakronecker.loc.cc"
+        ],
+        "skipFallback": true
+      }
+    ]
+  },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "port": 10808,
+      "protocol": "mixed",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      },
+      "sniffing": {
+        "destOverride": [
+          "http",
+          "tls"
+        ],
+        "enabled": true,
+        "routeOnly": true
+      },
+      "tag": "mixed-in"
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": 10853,
+      "protocol": "dokodemo-door",
+      "settings": {
+        "address": "1.1.1.1",
+        "network": "tcp,udp",
+        "port": 53
+      },
+      "tag": "dns-in"
+    }
+  ],
+  "log": {
+    "loglevel": "warning"
+  },
+  "outbounds": [
+    {
+      "protocol": "hysteria",
+      "settings": {
+        "address": "deltakronecker.loc.cc",
+        "port": 443,
+        "version": 2
+      },
+      "streamSettings": {
+        "finalmask": {
+          "quicParams": {
+            "bbrProfile": "aggressive",
+            "congestion": "bbr"
+          },
+          "udp": [
+            {
+              "settings": {
+                "packetSize": "512-1200",
+                "password": "gd30JyKpLwHx7nLenfvr"
+              },
+              "type": "salamander"
+            },
+            {
+              "settings": {
+                "interval": "10",
+                "mode": "intervalremote",
+                "remotePorts": "53,80,123,443,500,2052-2053,2082-2083,2086-2087,2095-2096,3478,4500,8080,8443,8880"
+              },
+              "type": "udphop"
+            }
+          ]
+        },
+        "hysteriaSettings": {
+          "auth": "user1:aVN6rsjMMHis_sml6kkRb_BWyxxhXbSGsPk51R2zQnY",
+          "version": 2
+        },
+        "method": "hysteria",
+        "security": "tls",
+        "sockopt": {
+          "domainStrategy": "UseIP",
+          "happyEyeballs": {
+            "interleave": 2,
+            "maxConcurrentTry": 4,
+            "prioritizeIPv6": false,
+            "tryDelayMs": 250
+          },
+          "tcpFastOpen": true
+        },
+        "tlsSettings": {
+          "alpn": [
+            "h3"
+          ],
+          "echConfigList": "AEj+DQBE9AAgACBedOXzdRper0jWo/q92PiPUBJN8A46ipQPf41lbUtLWQAEAAEAAQAVZGVsdGFrcm9uZWNrZXIubG9jLmNjAAA=",
+          "fingerprint": "chrome",
+          "serverName": "deltakronecker.loc.cc"
+        }
+      },
+      "tag": "proxy"
+    },
+    {
+      "protocol": "dns",
+      "settings": {
+        "rules": [
+          {
+            "action": "hijack"
+          }
+        ]
+      },
+      "tag": "dns-out"
+    },
+    {
+      "protocol": "freedom",
+      "settings": {
+        "domainStrategy": "UseIP"
+      },
+      "tag": "direct"
+    },
+    {
+      "protocol": "blackhole",
+      "settings": {
+        "response": {
+          "type": "http"
+        }
+      },
+      "tag": "block"
+    }
+  ],
+  "policy": {
+    "levels": {
+      "0": {
+        "connIdle": 300,
+        "downlinkOnly": 1,
+        "handshake": 4,
+        "uplinkOnly": 1
+      }
+    },
+    "system": {
+      "statsOutboundDownlink": true,
+      "statsOutboundUplink": true
+    }
+  },
+  "remarks": "edge - Port hopping BBR aggressive",
+  "routing": {
+    "domainStrategy": "IPIfNonMatch",
+    "rules": [
+      {
+        "inboundTag": [
+          "mixed-in"
+        ],
+        "outboundTag": "dns-out",
+        "port": 53,
+        "type": "field"
+      },
+      {
+        "inboundTag": [
+          "dns-in"
+        ],
+        "outboundTag": "dns-out",
+        "type": "field"
+      },
+      {
+        "inboundTag": [
+          "remote-dns"
+        ],
+        "outboundTag": "proxy",
+        "type": "field"
+      },
+      {
+        "inboundTag": [
+          "dns"
+        ],
+        "outboundTag": "direct",
+        "type": "field"
+      },
+      {
+        "ip": [
+          "127.0.0.0/8",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "169.254.0.0/16",
+          "::1/128",
+          "fc00::/7",
+          "fe80::/10"
+        ],
+        "outboundTag": "direct",
+        "type": "field"
+      },
+      {
+        "network": "tcp,udp",
+        "outboundTag": "proxy",
+        "type": "field"
+      }
+    ]
+  },
+  "stats": {},
+  "version": {
+    "min": "26.2.6"
+  }
+}
